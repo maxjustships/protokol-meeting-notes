@@ -89,9 +89,9 @@ export default function TranscriptPanel({
         </div>
 
         <div className="input-actions">
-          <span className="kbd-hint" aria-hidden="true">
+          <kbd className="kbd-hint" aria-hidden="true">
             Ctrl/⌘ + Enter
-          </span>
+          </kbd>
           <button type="submit" className="primary-button" disabled={loading}>
             {loading ? (
               <>

@@ -2,7 +2,7 @@
 
 import type { RefObject } from "react";
 
-import { CopyIcon, DownloadIcon, ShareIcon } from "./Icons";
+import { AlertIcon, CopyIcon, DocumentMark, DownloadIcon, ShareIcon } from "./Icons";
 import type { SummarizeSuccess } from "@/lib/types";
 
 export type ProtocolStatus = "idle" | "loading" | "success" | "error";
@@ -20,6 +20,19 @@ type ProtocolPanelProps = {
   panelRef: RefObject<HTMLElement | null>;
   errorRef: RefObject<HTMLDivElement | null>;
 };
+
+function avatarInitial(name: string): string {
+  const cleaned = name.trim().replace(/^["'«]+/, "");
+  return cleaned.charAt(0).toUpperCase() || "•";
+}
+
+// Keep one-letter Russian prepositions and conjunctions on the same line as the next word.
+function tidyTypography(text: string): string {
+  return text.replace(
+    /(^|[\s(—–-])([а-яё])\s+(?=\S)/g,
+    (_match: string, before: string, letter: string) => `${before}${letter}\u00A0`,
+  );
+}
 
 export default function ProtocolPanel({
   status,
@@ -46,6 +59,7 @@ export default function ProtocolPanel({
     >
       {status === "idle" && !result ? (
         <div className="empty-state">
+          <DocumentMark className="empty-illustration" />
           <h2 className="empty-title">Здесь появится протокол</h2>
         </div>
       ) : null}
@@ -96,7 +110,7 @@ export default function ProtocolPanel({
 
             <div className="doc-section">
               <h3 className="doc-label">Резюме встречи</h3>
-              <p className="summary-text">{result.summary}</p>
+              <p className="summary-text">{tidyTypography(result.summary)}</p>
             </div>
 
             <hr className="doc-rule" />
@@ -109,11 +123,17 @@ export default function ProtocolPanel({
                 <ul className="task-list">
                   {result.tasks.map((task, index) => (
                     <li className="task-item" key={`${index}-${task.task}`}>
-                      <p className="task-title">{task.task}</p>
+                      <span className="task-check" aria-hidden="true" />
+                      <p className="task-title">{tidyTypography(task.task)}</p>
                       {task.assignee || task.due ? (
                         <p className="task-meta">
                           {task.assignee ? (
-                            <span className="meta-person">{task.assignee}</span>
+                            <span className="meta-person">
+                              <span className="meta-avatar" aria-hidden="true">
+                                {avatarInitial(task.assignee)}
+                              </span>
+                              {task.assignee}
+                            </span>
                           ) : null}
                           {task.due ? <span className="meta-due">{task.due}</span> : null}
                         </p>
@@ -129,6 +149,9 @@ export default function ProtocolPanel({
 
       {showError && error ? (
         <div className="error-state" role="alert" tabIndex={-1} ref={errorRef}>
+          <span className="error-icon" aria-hidden="true">
+            <AlertIcon size={20} />
+          </span>
           <h3 className="error-title">Не получилось составить протокол</h3>
           <p className="error-message">{error.message}</p>
           <button type="button" className="retry-button" onClick={onRetry}>

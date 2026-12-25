@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import { ArrowUpRightIcon } from "./Icons";
+import { ArrowUpRightIcon, BrandMark } from "./Icons";
 import ProtocolPanel, { type ProtocolStatus } from "./ProtocolPanel";
 import Toast, { type ToastState } from "./Toast";
 import TranscriptPanel from "./TranscriptPanel";
@@ -298,8 +298,9 @@ export default function MeetingWorkbench() {
     <div className="page-shell">
       <header className="masthead">
         <h1 className="wordmark">
-          <Link href="/" aria-label="Протокол — на главную">
-            Протокол
+          <Link href="/" className="brand-link" aria-label="Протокол — на главную">
+            <BrandMark className="brand-mark" />
+            <span>Протокол</span>
           </Link>
         </h1>
         <a className="repo-link" href={REPO_URL} target="_blank" rel="noreferrer">
