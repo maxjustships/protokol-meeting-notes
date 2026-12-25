@@ -1,8 +1,6 @@
 import { describe, expect, it } from "vitest";
 
 import {
-  formatDuration,
-  formatOnlyTasksText,
   formatProtocolMarkdown,
   formatProtocolText,
   formatTasksText,
@@ -51,20 +49,6 @@ describe("formatProtocolText", () => {
     );
   });
 
-  it("formats tasks-only copy without the summary", () => {
-    expect(formatOnlyTasksText(withTasks)).toBe(
-      [
-        "Задачи",
-        "",
-        "1. Подготовить макет — Аня",
-        "2. Проверить форму — Борис (к пятнице)",
-        "3. Проверить аналитику",
-      ].join("\n"),
-    );
-    expect(formatOnlyTasksText(withoutTasks)).toBe("Задачи\n\nНа встрече не обсуждали задачи.");
-    expect(formatTasksText(withoutTasks.tasks)).toBe("На встрече не обсуждали задачи.");
-  });
-
   it("formats markdown with bold task titles", () => {
     const markdown = formatProtocolMarkdown(withTasks);
     expect(markdown).toContain("# Протокол встречи");
@@ -76,16 +60,7 @@ describe("formatProtocolText", () => {
 
   it("keeps the no-tasks message in markdown", () => {
     expect(formatProtocolMarkdown(withoutTasks)).toContain("На встрече не обсуждали задачи.");
-  });
-});
-
-describe("formatDuration", () => {
-  it("formats sub-second, seconds and minutes", () => {
-    expect(formatDuration(420)).toBe("меньше секунды");
-    expect(formatDuration(1840)).toBe("1,8 с");
-    expect(formatDuration(12_300)).toBe("12,3 с");
-    expect(formatDuration(65_000)).toBe("1 мин 5 с");
-    expect(formatDuration(120_000)).toBe("2 мин");
+    expect(formatTasksText(withoutTasks.tasks)).toBe("На встрече не обсуждали задачи.");
   });
 });
 

@@ -23,11 +23,6 @@ export function formatProtocolText(result: MeetingResult): string {
   ].join("\n");
 }
 
-/** Только список задач — для пункта «Скопировать только задачи». */
-export function formatOnlyTasksText(result: MeetingResult): string {
-  return ["Задачи", formatTasksText(result.tasks)].join("\n\n");
-}
-
 /** Markdown для скачивания .md. Один форматтер для всех экспортов. */
 export function formatProtocolMarkdown(result: MeetingResult): string {
   const tasks =
@@ -36,19 +31,6 @@ export function formatProtocolMarkdown(result: MeetingResult): string {
       : result.tasks.map((task, index) => formatTaskLine(task, index, true)).join("\n");
 
   return `# Протокол встречи\n\n## Резюме встречи\n\n${result.summary}\n\n## Задачи\n\n${tasks}\n`;
-}
-
-export function formatDuration(ms: number): string {
-  if (!Number.isFinite(ms) || ms < 0) return "";
-  if (ms < 1000) return "меньше секунды";
-  if (ms < 60_000) {
-    const seconds = (ms / 1000).toFixed(1).replace(".", ",");
-    return `${seconds} с`;
-  }
-  const totalSeconds = Math.round(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return seconds === 0 ? `${minutes} мин` : `${minutes} мин ${seconds} с`;
 }
 
 export function makeDownloadFilename(now = new Date()): string {

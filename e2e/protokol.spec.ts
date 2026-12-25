@@ -3,6 +3,12 @@ import { expect, test, type Page } from "@playwright/test";
 const EXAMPLE =
   "Договорились выпустить первую версию в пятницу. Аня подготовит макет, Борис проверит форму.";
 
+const DEADLINES_TEXT =
+  "Созвон по запуску лендинга. Аня подготовит тексты к следующей среде. Борис соберёт вёрстку к пятнице. Нужно проверить формы на мобильных — срок и ответственного ещё не выбрали. Решили, что запуск состоится в конце месяца.";
+
+const NO_TASKS_TEXT =
+  "Обсудили итоги квартала. Выручка выросла на десять процентов, затраты остались на прежнем уровне. Команда согласилась, что текущая стратегия работает, и решила не менять цены до конца года.";
+
 const SUCCESS_BODY = {
   summary: "Команда договорилась выпустить первую версию в пятницу.",
   tasks: [
@@ -107,10 +113,10 @@ test.describe("Протокол — основной сценарий", () => {
     await textarea.fill(EXAMPLE);
     await page.getByRole("button", { name: "Составить протокол" }).click();
 
-    await expect(page.getByRole("button", { name: /Составляем протокол/ })).toBeDisabled();
+    await expect(page.getByRole("button", { name: /Составляем/ })).toBeDisabled();
     await expect(textarea).toHaveAttribute("readonly", "");
-    await expect(page.getByText("Составляем протокол", { exact: true })).toBeVisible();
-    await expect(page.locator(".skeleton")).toBeVisible();
+    await expect(page.locator(".loading-state")).toContainText("Составляем протокол");
+    await expect(page.locator(".loading-bar")).toBeVisible();
 
     await expect(page.getByRole("heading", { name: "Резюме встречи" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Задачи" })).toBeVisible();
@@ -126,14 +132,13 @@ test.describe("Протокол — основной сценарий", () => {
 
     expect(mock.count).toBe(1);
     expect(mock.lastText).toBe(EXAMPLE);
-    await expect(page.getByText("Готово за 1,8 с · deepseek-v4.1-flash")).toBeVisible();
   });
 
   test("показывает сроки только у тех задач, где они названы", async ({ page }) => {
     await mockSuccess(page, DEADLINES_BODY);
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Со сроками" }).click();
+    await page.getByLabel("Текст встречи").fill(DEADLINES_TEXT);
     await page.getByRole("button", { name: "Составить протокол" }).click();
 
     const taskItems = page.locator(".task-item");
@@ -148,14 +153,13 @@ test.describe("Протокол — основной сценарий", () => {
     await mockSuccess(page, NO_TASKS_BODY);
     await page.goto("/");
 
-    await page.getByRole("button", { name: "Без задач" }).click();
+    await page.getByLabel("Текст встречи").fill(NO_TASKS_TEXT);
     await page.getByRole("button", { name: "Составить протокол" }).click();
 
     await expect(page.getByRole("heading", { name: "Резюме встречи" })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Задачи" })).toBeVisible();
-    await expect(page.getByText("На встрече не обсуждали задачи")).toBeVisible();
+    await expect(page.locator(".no-tasks")).toHaveText("На встрече не обсуждали задачи.");
     await expect(page.locator(".task-item")).toHaveCount(0);
-    await expect(page.locator(".task-count")).toHaveText("0");
   });
 
   test("ошибка показывает понятное сообщение, сохраняет текст и позволяет повторить", async ({ page }) => {
@@ -189,7 +193,6 @@ test.describe("Протокол — основной сценарий", () => {
       "Не удалось связаться с моделью. Попробуйте ещё раз через несколько секунд.",
     );
     await expect(textarea).toHaveValue(EXAMPLE);
-    await expect(page.locator(".error-state")).toContainText("Текст сохранён");
 
     await page.getByRole("button", { name: "Повторить" }).click();
     await expect(page.getByRole("heading", { name: "Резюме встречи" })).toBeVisible();
@@ -204,7 +207,7 @@ test.describe("Протокол — основной сценарий", () => {
     await textarea.fill(EXAMPLE);
     await page.getByRole("button", { name: "Составить протокол" }).click();
 
-    await expect(page.locator(".error-state")).toContainText("Не получилось связаться с сервером");
+    await expect(page.locator(".error-state")).toContainText("Проверьте соединение и попробуйте ещё раз.");
     await expect(textarea).toHaveValue(EXAMPLE);
   });
 
@@ -222,28 +225,12 @@ test.describe("Протокол — основной сценарий", () => {
 
     await textarea.fill(`${EXAMPLE} Добавили новые детали.`);
     await expect(page.locator(".stale-banner")).toContainText("Текст встречи изменился");
-    await expect(page.getByRole("button", { name: "Скопировать", exact: true })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Копировать", exact: true })).toHaveCount(0);
 
     body = NO_TASKS_BODY;
     await page.getByRole("button", { name: "Обновить" }).click();
-    await expect(page.getByText("На встрече не обсуждали задачи")).toBeVisible();
+    await expect(page.locator(".no-tasks")).toHaveText("На встрече не обсуждали задачи.");
     await expect(page.locator(".stale-banner")).toHaveCount(0);
-  });
-
-  test("пример заменяет текст с возможностью вернуть прежний", async ({ page }) => {
-    const mock = await mockSuccess(page);
-    await page.goto("/");
-
-    const textarea = page.getByLabel("Текст встречи");
-    await textarea.fill("Мой рабочий текст встречи.");
-    await page.getByRole("button", { name: "Планёрка" }).click();
-    await expect(textarea).toHaveValue(EXAMPLE);
-    await expect(page.getByRole("button", { name: "Планёрка" })).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByText("Пример «Планёрка» заменил ваш текст.")).toBeVisible();
-
-    await page.getByRole("button", { name: "Вернуть" }).click();
-    await expect(textarea).toHaveValue("Мой рабочий текст встречи.");
-    expect(mock.count).toBe(0);
   });
 
   test("очистка поля обратима", async ({ page }) => {
@@ -269,7 +256,10 @@ test.describe("Протокол — основной сценарий", () => {
     expect(mock.count).toBe(1);
   });
 
-  test("копирование и скачивание .md используют один формат протокола", async ({ page, context }) => {
+  test("действия видны сразу: копирование, скачивание и «Поделиться» работают", async ({
+    page,
+    context,
+  }) => {
     await context.grantPermissions(["clipboard-read", "clipboard-write"]);
     const mock = await mockSuccess(page);
     await page.goto("/");
@@ -278,17 +268,24 @@ test.describe("Протокол — основной сценарий", () => {
     await page.getByLabel("Текст встречи").press("Control+Enter");
     await expect(page.getByRole("heading", { name: "Резюме встречи" })).toBeVisible();
 
-    await page.getByRole("button", { name: "Скопировать", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Копировать", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Скачать", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Поделиться", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: /Другие/ })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Скопировать только задачи" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Планёрка" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Без задач" })).toHaveCount(0);
+    await expect(page.getByRole("button", { name: "Со сроками" })).toHaveCount(0);
+
+    await page.getByRole("button", { name: "Копировать", exact: true }).click();
     await expect(page.getByText("Протокол скопирован.")).toBeVisible();
     const clipboard = await page.evaluate(() => navigator.clipboard.readText());
     expect(clipboard).toContain("Резюме встречи");
     expect(clipboard).toContain("1. Подготовить макет — Аня");
     expect(clipboard).not.toContain("**");
 
-    await page.getByRole("button", { name: "Другие способы сохранить протокол" }).click();
-    await expect(page.getByRole("menu")).toBeVisible();
     const downloadPromise = page.waitForEvent("download");
-    await page.getByRole("menuitem", { name: "Скачать .md" }).click();
+    await page.getByRole("button", { name: "Скачать", exact: true }).click();
     const download = await downloadPromise;
     expect(download.suggestedFilename()).toMatch(/^protokol-vstrechi-\d{4}-\d{2}-\d{2}\.md$/);
     const stream = await download.createReadStream();
@@ -297,12 +294,14 @@ test.describe("Протокол — основной сценарий", () => {
     expect(markdown).toContain("# Протокол встречи");
     expect(markdown).toContain("1. **Подготовить макет** — Аня");
 
-    await page.getByRole("button", { name: "Другие способы сохранить протокол" }).click();
-    await page.getByRole("menuitem", { name: "Скопировать только задачи" }).click();
-    await expect(page.getByText("Задачи скопированы.")).toBeVisible();
-    const tasksClipboard = await page.evaluate(() => navigator.clipboard.readText());
-    expect(tasksClipboard.startsWith("Задачи")).toBe(true);
-    expect(tasksClipboard).not.toContain("Команда договорилась");
+    await page.getByRole("button", { name: "Поделиться", exact: true }).click();
+    await expect(
+      page.getByText("Текст протокола скопирован — вставьте его в чат или письмо."),
+    ).toBeVisible();
+    const shared = await page.evaluate(() => navigator.clipboard.readText());
+    expect(shared).toContain("Резюме встречи");
+    expect(shared).toContain("1. Подготовить макет — Аня");
+    await expect(page.getByText("Протокол отправлен.")).toHaveCount(0);
     expect(mock.count).toBe(1);
   });
 });

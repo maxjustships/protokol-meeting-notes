@@ -9,8 +9,11 @@ const SUCCESS_BODY = {
   meta: { model: "deepseek-v4.1-flash", durationMs: 1840 },
 };
 
+const EXAMPLE =
+  "Договорились выпустить первую версию в пятницу. Аня подготовит макет, Борис проверит форму.";
+
 test.describe("Протокол — мобильный экран", () => {
-  test("на 390px нет горизонтального скролла, загрузка видна после запуска, тач-цели удобные", async ({
+  test("на 390px нет горизонтального скролла, загрузка видна после запуска, действия доступны", async ({
     page,
   }) => {
     await page.route("**/api/summarize", async (route) => {
@@ -30,23 +33,23 @@ test.describe("Протокол — мобильный экран", () => {
     );
     expect(overflow).toBeLessThanOrEqual(1);
 
-    for (const name of ["Планёрка", "Без задач", "Со сроками"]) {
-      const box = await page.getByRole("button", { name }).boundingBox();
-      expect(box?.height ?? 0).toBeGreaterThanOrEqual(36);
-    }
-
     const repoBox = await page.getByRole("link", { name: /Исходный код/ }).boundingBox();
     expect(repoBox?.height ?? 0).toBeGreaterThanOrEqual(32);
 
-    await page.getByRole("button", { name: "Планёрка" }).click();
+    await page.getByLabel("Текст встречи").fill(EXAMPLE);
     await page.getByRole("button", { name: "Составить протокол" }).click();
 
-    const loading = page.getByText("Составляем протокол", { exact: true });
-    await expect(loading).toBeVisible();
+    await expect(page.locator(".loading-text")).toHaveText("Составляем протокол…");
     await expect(page.locator(".loading-state")).toBeInViewport();
 
     await expect(page.getByRole("heading", { name: "Резюме встречи" })).toBeVisible();
     await expect(page.locator(".task-item")).toHaveCount(2);
+
+    for (const name of ["Копировать", "Скачать", "Поделиться"]) {
+      const box = await page.getByRole("button", { name, exact: true }).boundingBox();
+      expect(box?.height ?? 0).toBeGreaterThanOrEqual(36);
+    }
+
     const overflowAfter = await page.evaluate(
       () => document.documentElement.scrollWidth - window.innerWidth,
     );
