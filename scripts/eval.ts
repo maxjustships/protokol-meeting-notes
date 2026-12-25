@@ -201,7 +201,7 @@ const cases: EvalCase[] = [
       { label: "задач нет: поручение отменено, запуск не согласован", ok: result.tasks.length === 0, got: JSON.stringify(result.tasks) },
       {
         label: "в резюме отражена отмена отправки договора",
-        ok: /отмен|не отправ|не выпол|не будем|не будут|не нужно отправ|без отправки/.test(norm(result.summary)),
+        ok: /отмен|не отправ|не выпол|не будем|не будет|не будут|не нужно отправ|без отправки/.test(norm(result.summary)),
         got: result.summary,
       },
       {
@@ -426,6 +426,46 @@ const cases: EvalCase[] = [
           label: "размытое поручение Саше не додумано",
           ok: result.tasks.every((item) => !/Саш/.test(`${item.task} ${item.assignee ?? ""}`)),
           got: JSON.stringify(result.tasks),
+        },
+        { label: "резюме не пустое", ok: result.summary.trim().length > 0, got: result.summary },
+      ];
+    },
+  },
+  {
+    name: "Запреты не становятся задачами, положительное поручение остаётся",
+    text: "Аня, не публикуй релиз до проверки. Борис, проверь сборку до пятницы. Не отправляй договор, пока юристы не согласуют его.",
+    checks: (result) => {
+      const buildTask = byText(result, /сборк/);
+      const allText = norm(
+        result.tasks.map((task) => `${task.task} ${task.assignee ?? ""} ${task.due ?? ""}`).join(" "),
+      );
+      return [
+        { label: "ровно 1 задача", ok: result.tasks.length === 1, got: JSON.stringify(result.tasks) },
+        {
+          label: "сборка — Борис, до пятницы",
+          ok: !!buildTask && norm(buildTask.assignee) === "борис" && /пятниц/.test(buildTask.due ?? ""),
+          got: JSON.stringify(buildTask),
+        },
+        {
+          label: "запреты не стали задачами",
+          ok: !/публик|отправ|соглас/.test(allText),
+          got: allText,
+        },
+        { label: "резюме не пустое", ok: result.summary.trim().length > 0, got: result.summary },
+      ];
+    },
+  },
+  {
+    name: "«Не забудь» — напоминание, а не запрет",
+    text: "Не забудь проверить смету до пятницы, Аня.",
+    checks: (result) => {
+      const task = byText(result, /смет/);
+      return [
+        { label: "ровно 1 задача", ok: result.tasks.length === 1, got: JSON.stringify(result.tasks) },
+        {
+          label: "смета — Аня, до пятницы",
+          ok: !!task && norm(task.assignee) === "аня" && /пятниц/.test(task.due ?? ""),
+          got: JSON.stringify(task),
         },
         { label: "резюме не пустое", ok: result.summary.trim().length > 0, got: result.summary },
       ];
