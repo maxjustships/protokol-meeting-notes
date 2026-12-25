@@ -1,0 +1,23 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "main": ".open-next/worker.js",
+  "name": "protokol-meeting-notes",
+  "compatibility_date": "2026-12-24",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "protokol-meeting-notes"
+    }
+  ],
+  "vars": {
+    "LLM_BASE_URL": "https://opencode.ai/inference/go/openai/v1",
+    "LLM_MODEL": "deepseek-v4.1-flash",
+    "LLM_SESSION_ID": "protokol-production",
+    "LLM_JSON_MODE": "json_schema"
+  }
+}
