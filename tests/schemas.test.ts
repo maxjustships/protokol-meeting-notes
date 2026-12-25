@@ -90,11 +90,33 @@ describe("parseMeetingOutput", () => {
     expect(() => parseMeetingOutput(missingDue)).toThrow(OutputParseError);
   });
 
-  it("rejects empty summary, empty task, and extra fields", () => {
+  it("rejects empty summary when there are tasks", () => {
     const cases = [
-      { summary: "   ", tasks: [] },
+      { summary: "", tasks: [{ task: "Проверить формы", assignee: null, due: null }] },
+      { summary: "   ", tasks: [{ task: "Проверить формы", assignee: null, due: null }] },
+    ];
+
+    for (const value of cases) {
+      expect(() => parseMeetingOutput(JSON.stringify(value))).toThrow(OutputParseError);
+    }
+  });
+
+  it("accepts the insufficient-content sentinel and trims whitespace summary", () => {
+    expect(parseMeetingOutput(JSON.stringify({ summary: "", tasks: [] }))).toEqual({
+      summary: "",
+      tasks: [],
+    });
+    expect(parseMeetingOutput(JSON.stringify({ summary: "  \n\t ", tasks: [] }))).toEqual({
+      summary: "",
+      tasks: [],
+    });
+  });
+
+  it("rejects empty task and extra fields even with the sentinel summary", () => {
+    const cases = [
       { summary: "Итог.", tasks: [{ task: "  ", assignee: null, due: null }] },
       { summary: "Итог.", tasks: [], extra: true },
+      { summary: "", tasks: [], extra: true },
       {
         summary: "Итог.",
         tasks: [{ task: "Сделать", assignee: null, due: null, priority: "high" }],

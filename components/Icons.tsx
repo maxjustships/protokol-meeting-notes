@@ -41,50 +41,20 @@ export function BrandMark({ className }: { className?: string }) {
   );
 }
 
-export function DocumentMark({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      width="92"
-      height="108"
-      viewBox="0 0 96 112"
-      fill="none"
-      aria-hidden="true"
-      focusable="false"
-    >
-      <rect
-        x="20"
-        y="13"
-        width="56"
-        height="86"
-        rx="6"
-        transform="rotate(-5 20 13)"
-        fill="#F7EFE0"
-        stroke="#DED0B8"
-      />
-      <path
-        d="M42 8h30l14 14v67a6 6 0 0 1-6 6H42a6 6 0 0 1-6-6V14a6 6 0 0 1 6-6z"
-        fill="#FFFDF8"
-        stroke="#CDBDA2"
-      />
-      <path d="M72 8v10a4 4 0 0 0 4 4h10" fill="#F7EFE0" stroke="#CDBDA2" />
-      <path
-        d="M48 38h29M48 49h29M48 60h18"
-        stroke="#2B5A47"
-        strokeWidth="1.8"
-        strokeLinecap="round"
-        opacity=".72"
-      />
-      <path d="M48 73h16" stroke="#B94F2B" strokeWidth="2.6" strokeLinecap="round" />
-    </svg>
-  );
-}
-
 export function ArrowUpRightIcon(props: IconProps) {
   return (
     <svg {...baseProps(props)}>
       <path d="M7 17L17 7" />
       <path d="M8 7h9v9" />
+    </svg>
+  );
+}
+
+export function ArrowLeftIcon(props: IconProps) {
+  return (
+    <svg {...baseProps(props)}>
+      <path d="M19 12H5" />
+      <path d="M11 6l-6 6 6 6" />
     </svg>
   );
 }

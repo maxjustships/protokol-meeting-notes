@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 
+import { AlertIcon } from "./Icons";
 import { MAX_TRANSCRIPT_CHARS } from "@/lib/transcript";
 
 type TranscriptPanelProps = {
@@ -9,9 +10,16 @@ type TranscriptPanelProps = {
   onTextChange: (value: string) => void;
   onSubmit: () => void;
   onClear: () => void;
-  loading: boolean;
+  locked: boolean;
+  submitting: boolean;
   fieldError: string | null;
+  requestError: { message: string } | null;
+  insufficientNotice: string | null;
+  onRetry: () => void;
+  primaryLabel: string;
   textareaRef: RefObject<HTMLTextAreaElement | null>;
+  titleRef: RefObject<HTMLHeadingElement | null>;
+  errorRef: RefObject<HTMLDivElement | null>;
 };
 
 const formatCount = (value: number) => String(value).replace(/\B(?=(\d{3})+(?!\d))/g, " ");
@@ -21,24 +29,42 @@ export default function TranscriptPanel({
   onTextChange,
   onSubmit,
   onClear,
-  loading,
+  locked,
+  submitting,
   fieldError,
+  requestError,
+  insufficientNotice,
+  onRetry,
+  primaryLabel,
   textareaRef,
+  titleRef,
+  errorRef,
 }: TranscriptPanelProps) {
   const overLimit = text.length > MAX_TRANSCRIPT_CHARS;
 
+  const describedBy = [
+    fieldError ? "transcript-error" : null,
+    insufficientNotice ? "transcript-notice" : null,
+    "transcript-meta",
+  ]
+    .filter(Boolean)
+    .join(" ");
+
   return (
     <form
-      className="input-pane"
+      className="transcript-form"
       onSubmit={(event) => {
         event.preventDefault();
         onSubmit();
       }}
       noValidate
+      aria-busy={submitting ? true : undefined}
     >
-      <div className="pane-head">
-        <h2 className="pane-title">Расшифровка</h2>
-        {text.length > 0 && !loading ? (
+      <div className="front-head">
+        <h2 className="pane-title" ref={titleRef} tabIndex={-1}>
+          Расшифровка
+        </h2>
+        {text.length > 0 && !locked ? (
           <button type="button" className="clear-button" onClick={onClear}>
             Очистить
           </button>
@@ -63,17 +89,47 @@ export default function TranscriptPanel({
               !event.nativeEvent.isComposing
             ) {
               event.preventDefault();
-              if (!loading) onSubmit();
+              if (!locked) onSubmit();
             }
           }}
-          placeholder="Вставьте текст встречи…"
-          readOnly={loading}
+          placeholder=""
+          readOnly={locked}
           aria-invalid={fieldError ? true : undefined}
-          aria-describedby={fieldError ? "transcript-error transcript-meta" : "transcript-meta"}
+          aria-describedby={describedBy}
           lang="ru"
           spellCheck
         />
+        {text.length === 0 && !locked ? (
+          <div className="compose-empty" aria-hidden="true">
+            <span className="compose-rule" />
+            <p className="compose-title">Вставьте расшифровку встречи</p>
+            <p className="compose-sub">или начните печатать</p>
+          </div>
+        ) : null}
       </div>
+
+      {requestError ? (
+        <div className="request-error" role="alert" tabIndex={-1} ref={errorRef}>
+          <span className="request-error-icon" aria-hidden="true">
+            <AlertIcon size={17} />
+          </span>
+          <p className="request-error-text">{requestError.message}</p>
+          <button type="button" className="retry-button" onClick={onRetry} disabled={locked}>
+            Повторить
+          </button>
+        </div>
+      ) : null}
+
+      {insufficientNotice ? (
+        <p
+          id="transcript-notice"
+          className="front-notice"
+          role="status"
+          data-notice="insufficient"
+        >
+          {insufficientNotice}
+        </p>
+      ) : null}
 
       {fieldError ? (
         <p id="transcript-error" className="field-error" role="alert">
@@ -92,14 +148,20 @@ export default function TranscriptPanel({
           <kbd className="kbd-hint" aria-hidden="true">
             Ctrl/⌘ + Enter
           </kbd>
-          <button type="submit" className="primary-button" disabled={loading}>
-            {loading ? (
+          <button
+            type="submit"
+            className={`primary-button${
+              text.trim().length === 0 && primaryLabel !== "Показать протокол" ? " is-idle" : ""
+            }`}
+            disabled={locked}
+          >
+            {submitting ? (
               <>
                 <span className="button-spinner" aria-hidden="true" />
                 Составляем…
               </>
             ) : (
-              "Составить протокол"
+              primaryLabel
             )}
           </button>
         </div>

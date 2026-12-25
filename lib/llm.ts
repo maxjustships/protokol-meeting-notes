@@ -15,7 +15,8 @@ export type LlmErrorCode =
   | "UPSTREAM"
   | "UPSTREAM_AUTH"
   | "UPSTREAM_REJECTED"
-  | "INVALID_RESPONSE";
+  | "INVALID_RESPONSE"
+  | "INSUFFICIENT_CONTENT";
 
 export class LlmError extends Error {
   readonly code: LlmErrorCode;
@@ -206,6 +207,11 @@ async function requestModel(
       throw new LlmError("INVALID_RESPONSE", "Ответ модели не прошёл проверку схемы.", {
         retryable: true,
       });
+    }
+
+    // Пустое резюме — служебный сигнал «в расшифровке нет содержания», а не успешный протокол.
+    if (result.summary.length === 0) {
+      throw new LlmError("INSUFFICIENT_CONTENT", "В расшифровке недостаточно содержания для протокола.");
     }
 
     return { ...result, model };

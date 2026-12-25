@@ -108,6 +108,37 @@ describe("POST /api/summarize", () => {
     expect(sentBody).not.toContain("test-key");
   });
 
+  it("returns 422 with the insufficient-content message for the empty-summary sentinel", async () => {
+    const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    const transcript = "Алло, слышно? Всем привет.";
+    const fetchMock = mockModel({
+      model: "deepseek-test",
+      choices: [
+        {
+          finish_reason: "stop",
+          message: { content: JSON.stringify({ summary: "", tasks: [] }) },
+        },
+      ],
+    });
+
+    const response = await POST(jsonRequest({ text: transcript }));
+
+    expect(response.status).toBe(422);
+    expect(response.headers.get("cache-control")).toBe("no-store");
+    expect(await response.json()).toEqual({
+      error: {
+        code: "INSUFFICIENT_CONTENT",
+        message: "Не удалось выделить содержание встречи. Проверьте расшифровку.",
+      },
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    expect(consoleError).toHaveBeenCalled();
+    const logged = consoleError.mock.calls.flat().map(String).join(" ");
+    expect(logged).toContain("INSUFFICIENT_CONTENT");
+    expect(logged).toContain("attempts=1");
+    expect(logged).not.toContain(transcript);
+  });
+
   it("maps provider auth failure to a friendly 503 and does not leak details", async () => {
     const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     const fetchMock = mockModel({ error: { message: "invalid api key test-key" } }, 401);

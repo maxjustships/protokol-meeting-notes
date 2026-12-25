@@ -20,6 +20,7 @@ export type ApiErrorCode =
   | "EMPTY_INPUT"
   | "TOO_LONG"
   | "BAD_REQUEST"
+  | "INSUFFICIENT_CONTENT"
   | "TIMEOUT"
   | "RATE_LIMIT"
   | "UPSTREAM"

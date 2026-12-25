@@ -17,6 +17,12 @@ export function mapLlmError(error: unknown): MappedError {
   }
 
   switch (error.code) {
+    case "INSUFFICIENT_CONTENT":
+      return {
+        status: 422,
+        code: "INSUFFICIENT_CONTENT",
+        message: "Не удалось выделить содержание встречи. Проверьте расшифровку.",
+      };
     case "TIMEOUT":
       return {
         status: 504,

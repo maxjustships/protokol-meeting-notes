@@ -203,6 +203,26 @@ describe("summarizeMeeting", () => {
     expect(fetchMock).toHaveBeenCalledTimes(MAX_ATTEMPTS);
   });
 
+  it("turns the empty-summary sentinel into non-retryable INSUFFICIENT_CONTENT with a single fetch", async () => {
+    for (const content of [
+      JSON.stringify({ summary: "", tasks: [] }),
+      JSON.stringify({ summary: "  \n\t ", tasks: [] }),
+    ]) {
+      const fetchMock = mockFetchSequence([completionResponse(content)]);
+      const sleep = vi.fn(async () => {});
+
+      await expect(
+        summarizeMeeting("Алло, слышно? Всем привет.", config, {
+          fetchImpl: fetchMock as unknown as typeof fetch,
+          sleep,
+        }),
+      ).rejects.toMatchObject({ code: "INSUFFICIENT_CONTENT", retryable: false, attempts: 1 });
+
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      expect(sleep).not.toHaveBeenCalled();
+    }
+  });
+
   it("does not retry auth errors", async () => {
     const fetchMock = mockFetchSequence([new Response("unauthorized", { status: 401 })]);
     const sleep = vi.fn(async () => {});
@@ -254,6 +274,7 @@ describe("mapLlmError", () => {
     ["TIMEOUT", 504, "TIMEOUT"],
     ["RATE_LIMIT", 503, "RATE_LIMIT"],
     ["INVALID_RESPONSE", 502, "INVALID_RESPONSE"],
+    ["INSUFFICIENT_CONTENT", 422, "INSUFFICIENT_CONTENT"],
     ["CONFIG", 503, "CONFIG"],
     ["UPSTREAM_AUTH", 503, "CONFIG"],
     ["UPSTREAM_REJECTED", 503, "CONFIG"],
@@ -263,6 +284,14 @@ describe("mapLlmError", () => {
     expect(mapLlmError(new LlmError(code, "internal"))).toMatchObject({
       status,
       code: expectedCode,
+    });
+  });
+
+  it("maps the insufficient-content sentinel to HTTP 422 with the exact user message", () => {
+    expect(mapLlmError(new LlmError("INSUFFICIENT_CONTENT", "internal"))).toEqual({
+      status: 422,
+      code: "INSUFFICIENT_CONTENT",
+      message: "Не удалось выделить содержание встречи. Проверьте расшифровку.",
     });
   });
 

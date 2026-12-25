@@ -38,15 +38,15 @@ npx vercel deploy --prod --yes   # из app/; проект и env уже при�
 - `app/page.tsx`, `app/layout.tsx` — страница и метаданные.
 - `app/api/summarize/route.ts` — единственный API: валидация → LLM → JSON, `no-store`.
 - `lib/` — типы, валидация текста, промпт и JSON-схема, вызов LLM с ретраями, Zod-разбор, форматирование, ошибки.
-- `components/MeetingWorkbench.tsx` — состояния idle/loading/success/error, устаревший результат, буфер обмена, скачивание, Web Share.
-- `components/TranscriptPanel.tsx`, `ProtocolPanel.tsx`, `CopyMenu.tsx`, `Toast.tsx`, `Icons.tsx` — UI.
+- `components/MeetingWorkbench.tsx` — фазы листа (`editing → submitting → revealing → result → returning`), условный переворот, вуаль, отмена, кэш результата, буфер обмена, скачивание, Web Share.
+- `components/TranscriptPanel.tsx`, `ProtocolPanel.tsx`, `Toast.tsx`, `Icons.tsx` — UI.
 - `app/globals.css` — вся вёрстка и адаптив без Tailwind.
 - `tests/` — unit (Vitest), `e2e/` — Playwright, `scripts/eval.ts` — живой eval.
 - `docs/` — скриншоты для README.
 
 ## Статус
 
-Сдано 25.12.2026: `npm run check` (59 unit-тестов), 13 E2E, eval 4/4 кейса / 18/18 проверок, прод на Vercel проверен (API отвечает, РФ-ноды получают страницу и JS-чанк). Ограничения и идеи развития — в README.
+Сдано 25.12.2026: `npm run check` (65 unit-тестов), 22 E2E, eval 13/13 кейсов / 56/56 проверок; один лист с условным переворотом, вуалью обработки, отменой и кэшем результата; промпт и сентинел `INSUFFICIENT_CONTENT` для шумных/неразборчивых расшифровок. Прод на Vercel проверен (API отвечает, РФ-ноды получают страницу и JS-чанк). Ограничения и идеи развития — в README.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

@@ -21,10 +21,20 @@ const taskSchema = z.strictObject({
   due: nullableDetail,
 });
 
-export const meetingResultSchema = z.strictObject({
-  summary: z.string().trim().min(1).max(2000),
-  tasks: z.array(taskSchema).max(40),
-});
+export const meetingResultSchema = z
+  .strictObject({
+    summary: z.string().trim().max(2000),
+    tasks: z.array(taskSchema).max(40),
+  })
+  .superRefine((value, ctx) => {
+    if (value.summary.length === 0 && value.tasks.length > 0) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["summary"],
+        message: "Пустое резюме допустимо только при пустом списке задач.",
+      });
+    }
+  });
 
 export class OutputParseError extends Error {
   constructor(message: string) {
