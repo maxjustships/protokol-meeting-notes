@@ -7,17 +7,13 @@
 /.next/
 /out/
 
-# production / cloudflare
-/.open-next/
-/.wrangler/
+# production
 /.vercel/
 
 # env & secrets
 .env
 .env.*
 !.env.example
-.dev.vars
-.dev.vars.*
 
 # misc
 .DS_Store

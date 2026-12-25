@@ -16,7 +16,7 @@ type EvalCase = {
 };
 
 function loadLocalEnv() {
-  for (const file of [".env.local", ".dev.vars"]) {
+  for (const file of [".env.local"]) {
     if (!existsSync(file)) continue;
     for (const rawLine of readFileSync(file, "utf8").split(/\r?\n/)) {
       const line = rawLine.trim();

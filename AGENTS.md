@@ -2,10 +2,10 @@
 
 Веб-приложение «Протокол» для тестового задания Robotsguild (J63, Junior Fullstack): текст встречи → краткое резюме и список задач через LLM со строгим JSON.
 
-- Прод: https://protokol-meeting-notes.maxjustships.workers.dev
+- Прод: https://protokol-meeting-notes.vercel.app (Vercel, команда `pushisy-llc`, проект `protokol-meeting-notes`)
 - Репозиторий: https://github.com/maxjustships/protokol-meeting-notes
-- Стек: Next.js 16 (App Router), React 19, TypeScript strict, Zod 4, Vitest 5, Playwright, Cloudflare Workers через `@opennextjs/cloudflare`.
-- Данные/секреты: `.env.local` и `.dev.vars` (в `.gitignore`, права 600); в прод — `LLM_API_KEY` через `wrangler secret put`, остальные `LLM_*` в `wrangler.jsonc`. В репозитории секретов нет.
+- Стек: Next.js 16 (App Router), React 19, TypeScript strict, Zod 4, Vitest 5, Playwright, Vercel.
+- Данные/секреты: `.env.local` (в `.gitignore`, права 600); все `LLM_*` заданы в Environment Variables проекта Vercel (Production/Preview/Development), `LLM_API_KEY` — secret. В репозитории секретов нет.
 
 ## Запуск
 
@@ -28,11 +28,10 @@ npm run eval        # живой вызов модели, проверяет к�
 ## Деплой
 
 ```bash
-npx wrangler secret put LLM_API_KEY
-npm run deploy:cf
+npx vercel deploy --prod --yes   # из app/; проект и env уже привязаны к .vercel и Vercel
 ```
 
-Воркер `protokol-meeting-notes`, аккаунт Cloudflare reishmax@gmail.com. `wrangler.jsonc` содержит `nodejs_compat`, `global_fetch_strictly_public`, assets и несекретные vars.
+Прод: https://protokol-meeting-notes.vercel.app. Проект Vercel `pushisy-llc/protokol-meeting-notes` (аккаунт reishmax-8351). Все шесть переменных `LLM_*` заданы в Environment Variables проекта на Production/Preview/Development; ключ — secret. `.vercel/` и `.env.local` в `.gitignore`; `.vercelignore` не даёт загрузить локальные секреты, тесты, docs и артефакты. Cloudflare-деплой убран: в РФ трафик к Cloudflare троттлится (~16 КБ на соединение), JS-чанки приложения больше. Доступность Vercel из РФ проверена через globalping: `/` и чанк 230 КБ — 200 OK из Москвы и СПб.
 
 ## Карта
 
@@ -47,7 +46,7 @@ npm run deploy:cf
 
 ## Статус
 
-Сдано 25.12.2026: `npm run check` (61 unit-тест), 14 E2E, eval 4/4 кейса / 18/18 проверок, прод задеплоен и проверен. Ограничения и идеи развития — в README.
+Сдано 25.12.2026: `npm run check` (61 unit-тест), 14 E2E, eval 4/4 кейса / 18/18 проверок, прод на Vercel проверен (API отвечает, РФ-ноды получают страницу и JS-чанк). Ограничения и идеи развития — в README.
 
 <!-- BEGIN:nextjs-agent-rules -->
 

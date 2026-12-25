@@ -16,10 +16,7 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "check": "npm run typecheck && npm run lint && npm run test && npm run build",
-    "eval": "tsx scripts/eval.ts",
-    "preview:cf": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
-    "deploy:cf": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "cf-typegen": "wrangler types --env-interface CloudflareEnv cloudflare-env.d.ts"
+    "eval": "tsx scripts/eval.ts"
   },
   "dependencies": {
     "@fontsource-variable/literata": "5.3.1",
@@ -30,7 +27,6 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@opennextjs/cloudflare": "1.21.2",
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
@@ -39,7 +35,6 @@
     "eslint-config-next": "16.5.3",
     "tsx": "4.23.16",
     "typescript": "5.9.3",
-    "vitest": "5.1.2",
-    "wrangler": "4.177.0"
+    "vitest": "5.1.2"
   }
 }

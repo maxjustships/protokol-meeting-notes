@@ -7,8 +7,7 @@ export default defineConfig([
   ...nextTs,
   globalIgnores([
     ".next/**",
-    ".open-next/**",
-    ".wrangler/**",
+    ".vercel/**",
     "node_modules/**",
     "next-env.d.ts",
     "test-results/**",

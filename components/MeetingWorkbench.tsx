@@ -143,6 +143,7 @@ export default function MeetingWorkbench() {
     inFlightRef.current = true;
     const requestId = ++requestIdRef.current;
 
+    setToast(null);
     setFieldError(null);
     setError(null);
     setResult(null);
@@ -394,7 +395,7 @@ export default function MeetingWorkbench() {
 
       <footer className="page-footer">
         <p>Тестовое задание для Robotsguild · 2026</p>
-        <p className="footer-tech">Next.js · DeepSeek · Cloudflare Workers</p>
+        <p className="footer-tech">Next.js · DeepSeek · Vercel</p>
       </footer>
 
       <p className="sr-only" aria-live="polite">

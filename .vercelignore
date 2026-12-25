@@ -1,0 +1,11 @@
+# Локальные секреты и артефакты не нужны на Vercel
+.env.local
+.next/
+node_modules/
+test-results/
+playwright-report/
+coverage/
+.vitest/
+tests/
+e2e/
+docs/
