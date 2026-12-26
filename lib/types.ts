@@ -2,6 +2,8 @@ export type MeetingTask = {
   task: string;
   assignee: string | null;
   due: string | null;
+  /** ISO-дата (YYYY-MM-DD), рассчитанная сервером из относительного срока. */
+  dueDate?: string | null;
 };
 
 export type MeetingResult = {

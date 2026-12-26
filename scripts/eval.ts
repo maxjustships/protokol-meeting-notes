@@ -201,7 +201,7 @@ const cases: EvalCase[] = [
       { label: "задач нет: поручение отменено, запуск не согласован", ok: result.tasks.length === 0, got: JSON.stringify(result.tasks) },
       {
         label: "в резюме отражена отмена отправки договора",
-        ok: /отмен|не отправ|не выпол|не будем|не будет|не будут|не нужно отправ|без отправки/.test(norm(result.summary)),
+        ok: /отмен|отлож|не отправ|не выпол|не будем|не будет|не будут|не нужно отправ|без отправки/.test(norm(result.summary)),
         got: result.summary,
       },
       {
@@ -468,6 +468,31 @@ const cases: EvalCase[] = [
           got: JSON.stringify(task),
         },
         { label: "резюме не пустое", ok: result.summary.trim().length > 0, got: result.summary },
+      ];
+    },
+  },
+  {
+    name: "Явная отмена — задача «Отменить …», а не запрет",
+    text: "Рассылка уже готова, но пока не отправляем, отменяем совсем.",
+    checks: (result) => {
+      const cancelTask = byText(result, /отмен/);
+      return [
+        { label: "ровно 1 задача", ok: result.tasks.length === 1, got: JSON.stringify(result.tasks) },
+        {
+          label: "задача — отменить рассылку",
+          ok: !!cancelTask && /отмен/.test(norm(cancelTask.task)) && /рассылк/.test(norm(cancelTask.task)),
+          got: JSON.stringify(cancelTask),
+        },
+        {
+          label: "исполнитель и срок не выдуманы",
+          ok: !!cancelTask && cancelTask.assignee === null && cancelTask.due === null,
+          got: JSON.stringify(cancelTask),
+        },
+        {
+          label: "в резюме отражена отмена",
+          ok: /отмен/.test(norm(result.summary)),
+          got: result.summary,
+        },
       ];
     },
   },

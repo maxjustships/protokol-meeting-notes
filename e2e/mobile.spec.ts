@@ -3,10 +3,19 @@ import { expect, test, type Page } from "@playwright/test";
 const SUCCESS_BODY = {
   summary: "Команда договорилась выпустить первую версию в пятницу.",
   tasks: [
-    { task: "Подготовить макет", assignee: "Аня", due: null },
-    { task: "Проверить форму", assignee: "Борис", due: null },
+    { task: "Подготовить макет", assignee: "Аня", due: null, dueDate: null },
+    { task: "Проверить форму", assignee: "Борис", due: null, dueDate: null },
   ],
   meta: { model: "deepseek-v4.1-flash", durationMs: 1840 },
+};
+
+const MISSING_BODY = {
+  summary: "Договорились отменить рассылку и проверить договор к пятнице.",
+  tasks: [
+    { task: "Проверить договор", assignee: null, due: "к пятнице", dueDate: "2027-01-01" },
+    { task: "Согласовать смету", assignee: "Аня", due: null, dueDate: null },
+  ],
+  meta: { model: "deepseek-v4.1-flash", durationMs: 1600 },
 };
 
 const EXAMPLE =
@@ -21,6 +30,7 @@ const LONG_BODY = {
     task: `Задача ${index + 1}: проверить интеграцию с внешним сервисом и длинным-длинным-идентификатором-без-пробелов-${index + 1}234567890`,
     assignee: index % 2 === 0 ? "Александра-Мария" : null,
     due: index % 3 === 0 ? "к следующей среде" : null,
+    dueDate: index % 3 === 0 ? "2026-12-30" : null,
   })),
   meta: { model: "deepseek-v4.1-flash", durationMs: 2500 },
 };
@@ -153,6 +163,8 @@ test.describe("Протокол — мобильный экран", () => {
       ).toBeVisible();
       await expect(page.getByText("Александра-Мария").first()).toBeVisible();
       await expect(page.getByText("к следующей среде").first()).toBeVisible();
+      await expect(page.locator(".meta-date").first()).toHaveText("30.12.2026");
+      await expect(page.locator(".meta-missing").first()).toBeVisible();
 
       expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
 
@@ -188,6 +200,30 @@ test.describe("Протокол — мобильный экран", () => {
       await expect(page.locator(".no-tasks")).toHaveCount(0);
     });
   }
+
+  test("на 360px пропуски и расчётные даты читаются без горизонтального скролла", async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 360, height: 800 });
+    await mockSuccess(page, MISSING_BODY);
+    await page.goto("/");
+
+    await page.getByLabel("Текст встречи").fill("Проверить договор к пятнице и согласовать смету.");
+    await page.getByRole("button", { name: "Составить протокол" }).click();
+    await expectMobileResult(page);
+
+    await expect(page.locator(".task-item")).toHaveCount(2);
+    await expect(page.locator(".task-gap-summary")).toContainText(
+      "2 из 2 задач без ответственного или срока",
+    );
+    await expect(page.locator(".task-item").nth(0)).toContainText("Без ответственного");
+    await expect(page.locator(".task-item").nth(0).locator(".meta-date")).toHaveText("01.01.2027");
+    await expect(page.locator(".task-item").nth(1)).toContainText("Без срока");
+    expect(await horizontalOverflow(page)).toBeLessThanOrEqual(1);
+
+    const summaryBox = await page.locator(".task-gap-summary").boundingBox();
+    expect((summaryBox?.x ?? 0) + (summaryBox?.width ?? 0)).toBeLessThanOrEqual(361);
+  });
 
   test("на 360px ошибка не ломает раскладку, «Повторить» приводит к протоколу", async ({
     page,

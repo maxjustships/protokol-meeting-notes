@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 
+import { normalizeTimeZone, resolveDueDate, todayInTimeZone } from "@/lib/due-date";
 import { mapLlmError } from "@/lib/errors";
 import { LlmError, readLlmConfig, summarizeMeeting } from "@/lib/llm";
 import { validateTranscript } from "@/lib/transcript";
@@ -26,10 +27,12 @@ export async function POST(request: Request) {
     return errorResponse(400, "BAD_REQUEST", "Не удалось прочитать запрос. Обновите страницу и попробуйте ещё раз.");
   }
 
-  const rawText =
-    payload && typeof payload === "object" && "text" in payload
-      ? (payload as { text?: unknown }).text
-      : undefined;
+  const payloadObject =
+    payload && typeof payload === "object"
+      ? (payload as { text?: unknown; timeZone?: unknown })
+      : null;
+
+  const rawText = payloadObject ? payloadObject.text : undefined;
 
   const validation = validateTranscript(rawText);
   if (!validation.ok) {
@@ -47,7 +50,13 @@ export async function POST(request: Request) {
 
   try {
     const result = await summarizeMeeting(validation.text, config);
-    return NextResponse.json(result, { status: 200, headers: NO_STORE });
+    const timeZone = normalizeTimeZone(payloadObject?.timeZone);
+    const today = todayInTimeZone(new Date(), timeZone);
+    const tasks = result.tasks.map((task) => ({
+      ...task,
+      dueDate: resolveDueDate(task.due, today),
+    }));
+    return NextResponse.json({ ...result, tasks }, { status: 200, headers: NO_STORE });
   } catch (error) {
     const mapped = mapLlmError(error);
     // В логи попадают только код и число попыток — без текста встречи и ответа модели.

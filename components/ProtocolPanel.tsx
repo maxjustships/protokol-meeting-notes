@@ -2,6 +2,7 @@
 
 import type { RefObject } from "react";
 
+import { formatDueDate, shouldShowResolvedDate } from "@/lib/due-date";
 import { ArrowLeftIcon, CopyIcon, DownloadIcon, ShareIcon } from "./Icons";
 import type { SummarizeSuccess } from "@/lib/types";
 
@@ -35,6 +36,8 @@ export default function ProtocolPanel({
   onShare,
   headingRef,
 }: ProtocolPanelProps) {
+  const incompleteCount = result.tasks.filter((task) => !task.assignee || !task.due).length;
+
   return (
     <>
       <div className="protocol-toolbar">
@@ -76,7 +79,17 @@ export default function ProtocolPanel({
       <hr className="doc-rule" />
 
       <div className="doc-section">
-        <h3 className="doc-label">Задачи</h3>
+        <div className="task-heading">
+          <h3 className="doc-label">Задачи</h3>
+          {incompleteCount > 0 ? (
+            <span className="task-gap-summary">
+              <span className="meta-warning-mark" aria-hidden="true">
+                !
+              </span>
+              {incompleteCount} из {result.tasks.length} задач без ответственного или срока
+            </span>
+          ) : null}
+        </div>
         {result.tasks.length === 0 ? (
           <p className="no-tasks">Поручений не зафиксировано.</p>
         ) : (
@@ -85,19 +98,46 @@ export default function ProtocolPanel({
               <li className="task-item" key={`${index}-${task.task}`}>
                 <span className="task-check" aria-hidden="true" />
                 <p className="task-title">{tidyTypography(task.task)}</p>
-                {task.assignee || task.due ? (
-                  <p className="task-meta">
-                    {task.assignee ? (
-                      <span className="meta-person">
-                        <span className="meta-avatar" aria-hidden="true">
-                          {avatarInitial(task.assignee)}
-                        </span>
-                        {task.assignee}
+                <p className="task-meta">
+                  {task.assignee ? (
+                    <span className="meta-person">
+                      <span className="meta-avatar" aria-hidden="true">
+                        {avatarInitial(task.assignee)}
                       </span>
-                    ) : null}
-                    {task.due ? <span className="meta-due">{task.due}</span> : null}
-                  </p>
-                ) : null}
+                      {task.assignee}
+                    </span>
+                  ) : (
+                    <span className="meta-missing">
+                      <span className="meta-warning-mark" aria-hidden="true">
+                        !
+                      </span>
+                      Без ответственного
+                    </span>
+                  )}
+                  {task.due ? (
+                    <span className="meta-due">
+                      {task.due}
+                      {task.dueDate && shouldShowResolvedDate(task.due, task.dueDate) ? (
+                        <>
+                          <span className="meta-date-sep" aria-hidden="true">
+                            {" "}
+                            ·{" "}
+                          </span>
+                          <time className="meta-date" dateTime={task.dueDate}>
+                            {formatDueDate(task.dueDate)}
+                          </time>
+                        </>
+                      ) : null}
+                    </span>
+                  ) : (
+                    <span className="meta-missing">
+                      <span className="meta-warning-mark" aria-hidden="true">
+                        !
+                      </span>
+                      Без срока
+                    </span>
+                  )}
+                </p>
               </li>
             ))}
           </ul>

@@ -960,6 +960,30 @@ ul {
   background: var(--terracotta);
 }
 
+.task-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 16px;
+  margin-bottom: 11px;
+}
+
+.task-heading .doc-label {
+  margin-bottom: 0;
+}
+
+.task-gap-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #8f4423;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.35;
+  letter-spacing: 0.01em;
+}
+
 .summary-text {
   max-width: 62ch;
   color: var(--ink);
@@ -1030,7 +1054,7 @@ ul {
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 4px 2px;
+  gap: 5px 8px;
   max-width: 100%;
   margin-top: 2px;
   color: #5c584a;
@@ -1070,21 +1094,44 @@ ul {
   color: #5c584a;
 }
 
-.meta-person + .meta-due {
-  position: relative;
-  padding-left: 12px;
+.meta-date-sep {
+  color: var(--muted-soft);
 }
 
-.meta-person + .meta-due::before {
-  content: "";
-  position: absolute;
-  left: 4px;
-  top: 50%;
-  width: 3px;
-  height: 3px;
-  margin-top: -1.5px;
+.meta-date {
+  color: var(--forest-700);
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.meta-warning-mark {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 13px;
+  height: 13px;
   border-radius: 50%;
-  background: #b8a78c;
+  background: var(--terracotta);
+  color: #fffaf2;
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.meta-missing {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 1px 8px 1px 5px;
+  border: 1px solid #e4c4a4;
+  border-radius: 999px;
+  background: #fbeee1;
+  color: #8f4423;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1.45;
+  white-space: nowrap;
 }
 
 .no-tasks {
@@ -1520,13 +1567,34 @@ ul {
     font-size: 15.5px;
   }
 
+  .task-heading {
+    margin-bottom: 10px;
+  }
+
+  .task-gap-summary {
+    gap: 5px;
+    font-size: 11.5px;
+  }
+
   .task-meta {
     grid-column: 2;
     max-width: 100%;
     justify-content: flex-start;
+    gap: 5px 7px;
     margin-top: 0;
     font-size: 13px;
     text-align: left;
+  }
+
+  .meta-missing {
+    padding: 1px 7px 1px 4px;
+    font-size: 11.5px;
+  }
+
+  .meta-warning-mark {
+    width: 12px;
+    height: 12px;
+    font-size: 9px;
   }
 
   .request-error {

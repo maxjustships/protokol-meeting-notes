@@ -78,7 +78,10 @@ function isSummarizeSuccess(value: unknown): value is SummarizeSuccess {
         task &&
         typeof task.task === "string" &&
         (task.assignee === null || typeof task.assignee === "string") &&
-        (task.due === null || typeof task.due === "string"),
+        (task.due === null || typeof task.due === "string") &&
+        (task.dueDate === undefined ||
+          task.dueDate === null ||
+          typeof task.dueDate === "string"),
     )
   ) {
     return false;
@@ -471,10 +474,11 @@ export default function MeetingWorkbench() {
     const timeout = window.setTimeout(() => controller.abort(), 60_000);
 
     try {
+      const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       const response = await fetch("/api/summarize", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ text: validation.text }),
+        body: JSON.stringify({ text: validation.text, timeZone }),
         signal: controller.signal,
       });
 

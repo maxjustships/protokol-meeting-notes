@@ -12,7 +12,7 @@ const withTasks: MeetingResult = {
   summary: "Команда договорилась выпустить первую версию в пятницу.",
   tasks: [
     { task: "Подготовить макет", assignee: "Аня", due: null },
-    { task: "Проверить форму", assignee: "Борис", due: "к пятнице" },
+    { task: "Проверить форму", assignee: "Борис", due: "к пятнице", dueDate: "2027-01-01" },
     { task: "Проверить аналитику", assignee: null, due: null },
   ],
 };
@@ -23,16 +23,30 @@ const withoutTasks: MeetingResult = {
 };
 
 describe("formatProtocolText", () => {
-  it("formats both sections and omits empty metadata", () => {
+  it("formats both sections and flags missing metadata and resolved dates", () => {
     expect(formatProtocolText(withTasks)).toBe(
       [
         "Резюме встречи",
         "Команда договорилась выпустить первую версию в пятницу.",
         "",
         "Задачи",
-        "1. Подготовить макет — Аня",
-        "2. Проверить форму — Борис (к пятнице)",
-        "3. Проверить аналитику",
+        "1. Подготовить макет — Аня (срок не указан)",
+        "2. Проверить форму — Борис (к пятнице, 01.01.2027)",
+        "3. Проверить аналитику — без ответственного, без срока",
+      ].join("\n"),
+    );
+  });
+
+  it("formats a missing assignee with a due date and avoids duplicating explicit dates", () => {
+    expect(
+      formatTasksText([
+        { task: "Отменить рассылку", assignee: null, due: "к пятнице", dueDate: "2027-01-01" },
+        { task: "Проверить договор", assignee: "Аня", due: "до 15.01.2027", dueDate: "2027-01-15" },
+      ]),
+    ).toBe(
+      [
+        "1. Отменить рассылку — без ответственного (к пятнице, 01.01.2027)",
+        "2. Проверить договор — Аня (до 15.01.2027)",
       ].join("\n"),
     );
   });
@@ -54,8 +68,9 @@ describe("formatProtocolText", () => {
     expect(markdown).toContain("# Протокол встречи");
     expect(markdown).toContain("## Резюме встречи");
     expect(markdown).toContain("## Задачи");
-    expect(markdown).toContain("1. **Подготовить макет** — Аня");
-    expect(markdown).toContain("2. **Проверить форму** — Борис (к пятнице)");
+    expect(markdown).toContain("1. **Подготовить макет** — Аня (срок не указан)");
+    expect(markdown).toContain("2. **Проверить форму** — Борис (к пятнице, 01.01.2027)");
+    expect(markdown).toContain("3. **Проверить аналитику** — без ответственного, без срока");
   });
 
   it("keeps the no-tasks message in markdown", () => {

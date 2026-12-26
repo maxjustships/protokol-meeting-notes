@@ -96,8 +96,8 @@ describe("POST /api/summarize", () => {
     const body = await response.json();
     expect(body.summary).toBe("Команда договорилась выпустить первую версию в пятницу.");
     expect(body.tasks).toEqual([
-      { task: "Подготовить макет", assignee: "Аня", due: null },
-      { task: "Проверить форму", assignee: "Борис", due: null },
+      { task: "Подготовить макет", assignee: "Аня", due: null, dueDate: null },
+      { task: "Проверить форму", assignee: "Борис", due: null, dueDate: null },
     ]);
     expect(body.meta).toMatchObject({ model: "deepseek-test" });
     expect(typeof body.meta.durationMs).toBe("number");
@@ -106,6 +106,46 @@ describe("POST /api/summarize", () => {
       (fetchMock.mock.calls[0] as unknown as [string, RequestInit])[1]?.body,
     );
     expect(sentBody).not.toContain("test-key");
+  });
+
+  it("resolves relative due dates relative to the client's today", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.setSystemTime(new Date("2026-12-26T20:00:00.000Z"));
+      mockModel({
+        model: "deepseek-test",
+        choices: [
+          {
+            finish_reason: "stop",
+            message: {
+              content: JSON.stringify({
+                summary: "Аня позвонит поставщику до четверга, отчёт нужен сегодня.",
+                tasks: [
+                  { task: "Позвонить поставщику", assignee: "Аня", due: "до четверга" },
+                  { task: "Сдать отчёт", assignee: null, due: "сегодня" },
+                ],
+              }),
+            },
+          },
+        ],
+      });
+
+      const response = await POST(
+        jsonRequest({
+          text: "Аня позвонит поставщику до четверга, отчёт нужен сегодня.",
+          timeZone: "Asia/Almaty",
+        }),
+      );
+
+      expect(response.status).toBe(200);
+      const body = await response.json();
+      expect(body.tasks).toEqual([
+        { task: "Позвонить поставщику", assignee: "Аня", due: "до четверга", dueDate: "2026-12-31" },
+        { task: "Сдать отчёт", assignee: null, due: "сегодня", dueDate: "2026-12-27" },
+      ]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("returns 422 with the insufficient-content message for the empty-summary sentinel", async () => {

@@ -1,10 +1,26 @@
+import { formatDueDate, shouldShowResolvedDate } from "./due-date";
 import type { MeetingResult, MeetingTask } from "./types";
+
+function formatDueDetail(task: MeetingTask): string | null {
+  if (!task.due) return null;
+  const resolved =
+    task.dueDate && shouldShowResolvedDate(task.due, task.dueDate)
+      ? `, ${formatDueDate(task.dueDate)}`
+      : "";
+  return `(${task.due}${resolved})`;
+}
 
 function formatTaskLine(task: MeetingTask, index: number, markdown: boolean): string {
   const title = markdown ? `**${task.task}**` : task.task;
-  const assignee = task.assignee ? ` — ${task.assignee}` : "";
-  const due = task.due ? ` (${task.due})` : "";
-  return `${index + 1}. ${title}${assignee}${due}`;
+  const assignee = task.assignee ?? "без ответственного";
+  const dueDetail = formatDueDetail(task);
+  const separator = !task.assignee && !task.due ? ", без срока" : "";
+  const detail = dueDetail
+    ? ` ${dueDetail}`
+    : task.assignee
+      ? " (срок не указан)"
+      : "";
+  return `${index + 1}. ${title} — ${assignee}${separator}${detail}`;
 }
 
 export function formatTasksText(tasks: MeetingTask[]): string {

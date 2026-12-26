@@ -12,8 +12,8 @@ const NO_TASKS_TEXT =
 const SUCCESS_BODY = {
   summary: "Команда договорилась выпустить первую версию в пятницу.",
   tasks: [
-    { task: "Подготовить макет", assignee: "Аня", due: null },
-    { task: "Проверить форму", assignee: "Борис", due: null },
+    { task: "Подготовить макет", assignee: "Аня", due: null, dueDate: null },
+    { task: "Проверить форму", assignee: "Борис", due: null, dueDate: null },
   ],
   meta: { model: "deepseek-v4.1-flash", durationMs: 1840 },
 };
@@ -21,11 +21,27 @@ const SUCCESS_BODY = {
 const DEADLINES_BODY = {
   summary: "Запуск лендинга запланировали на конец месяца.",
   tasks: [
-    { task: "Подготовить тексты", assignee: "Аня", due: "к следующей среде" },
-    { task: "Собрать вёрстку", assignee: "Борис", due: "к пятнице" },
-    { task: "Проверить формы на мобильных", assignee: null, due: null },
+    {
+      task: "Подготовить тексты",
+      assignee: "Аня",
+      due: "к следующей среде",
+      dueDate: "2026-12-30",
+    },
+    { task: "Собрать вёрстку", assignee: "Борис", due: "к пятнице", dueDate: "2027-01-01" },
+    { task: "Проверить формы на мобильных", assignee: null, due: null, dueDate: null },
   ],
   meta: { model: "deepseek-v4.1-flash", durationMs: 2120 },
+};
+
+const MISSING_FIELDS_BODY = {
+  summary: "Отменить рассылку и проверить договор.",
+  tasks: [
+    { task: "Отменить рассылку", assignee: null, due: null, dueDate: null },
+    { task: "Проверить договор", assignee: null, due: "к пятнице", dueDate: "2027-01-01" },
+    { task: "Согласовать смету", assignee: "Аня", due: null, dueDate: null },
+    { task: "Сдать отчёт", assignee: "Борис", due: "до четверга", dueDate: "2026-12-31" },
+  ],
+  meta: { model: "deepseek-v4.1-flash", durationMs: 1720 },
 };
 
 const NO_TASKS_BODY = {
@@ -175,6 +191,11 @@ test.describe("Протокол — основной сценарий", () => {
     await expect(taskItems.nth(1)).toContainText("Проверить форму");
     await expect(taskItems.nth(1)).toContainText("Борис");
     await expect(page.locator(".task-meta .meta-due")).toHaveCount(0);
+    await expect(page.locator(".task-meta .meta-missing")).toHaveCount(2);
+    await expect(page.locator(".task-meta .meta-missing").nth(0)).toHaveText("!Без срока");
+    await expect(page.locator(".task-gap-summary")).toContainText(
+      "2 из 2 задач без ответственного или срока",
+    );
 
     const heading = page.getByRole("heading", { name: "Протокол встречи", level: 2 });
     await expect(heading).toBeFocused();
@@ -204,7 +225,7 @@ test.describe("Протокол — основной сценарий", () => {
     expect(Math.abs(topAfter - topBefore)).toBeLessThanOrEqual(1);
   });
 
-  test("показывает сроки и ответственных только там, где они названы", async ({ page }) => {
+  test("показывает сроки с расчётными датами и подсвечивает пропущенные поля", async ({ page }) => {
     await mockSuccess(page, DEADLINES_BODY);
     await page.goto("/");
 
@@ -216,11 +237,51 @@ test.describe("Протокол — основной сценарий", () => {
     await expect(taskItems).toHaveCount(3);
     await expect(taskItems.nth(0)).toContainText("Аня");
     await expect(taskItems.nth(0)).toContainText("к следующей среде");
+    await expect(taskItems.nth(0).locator(".meta-date")).toHaveText("30.12.2026");
+    await expect(taskItems.nth(0).locator(".meta-missing")).toHaveCount(0);
     await expect(taskItems.nth(1)).toContainText("Борис");
     await expect(taskItems.nth(1)).toContainText("к пятнице");
-    await expect(taskItems.nth(2)).not.toContainText("срок");
-    await expect(taskItems.nth(2).locator(".task-meta")).toHaveCount(0);
+    await expect(taskItems.nth(1).locator(".meta-date")).toHaveText("01.01.2027");
+    await expect(taskItems.nth(1).locator(".meta-missing")).toHaveCount(0);
+    await expect(taskItems.nth(2)).toContainText("Проверить формы на мобильных");
+    await expect(taskItems.nth(2).locator(".task-meta")).toHaveCount(1);
     await expect(taskItems.nth(2).locator(".meta-avatar")).toHaveCount(0);
+    await expect(taskItems.nth(2).locator(".meta-missing")).toHaveCount(2);
+    await expect(taskItems.nth(2)).toContainText("Без ответственного");
+    await expect(taskItems.nth(2)).toContainText("Без срока");
+    await expect(page.locator(".task-gap-summary")).toContainText(
+      "1 из 3 задач без ответственного или срока",
+    );
+  });
+
+  test("каждый пропуск подписан отдельно: без ответственного или без срока", async ({ page }) => {
+    await mockSuccess(page, MISSING_FIELDS_BODY);
+    await page.goto("/");
+
+    await page.getByLabel("Текст встречи").fill("Рассылка, договор, смета и отчёт.");
+    await page.getByRole("button", { name: "Составить протокол" }).click();
+    await expectResult(page);
+
+    const taskItems = page.locator(".task-item");
+    await expect(taskItems).toHaveCount(4);
+    await expect(taskItems.nth(0).locator(".meta-missing")).toHaveCount(2);
+    await expect(taskItems.nth(0)).toContainText("Без ответственного");
+    await expect(taskItems.nth(0)).toContainText("Без срока");
+
+    await expect(taskItems.nth(1).locator(".meta-missing")).toHaveCount(1);
+    await expect(taskItems.nth(1)).toContainText("Без ответственного");
+    await expect(taskItems.nth(1)).not.toContainText("Без срока");
+    await expect(taskItems.nth(1).locator(".meta-date")).toHaveText("01.01.2027");
+
+    await expect(taskItems.nth(2).locator(".meta-missing")).toHaveCount(1);
+    await expect(taskItems.nth(2)).toContainText("Без срока");
+    await expect(taskItems.nth(2)).not.toContainText("Без ответственного");
+
+    await expect(taskItems.nth(3).locator(".meta-missing")).toHaveCount(0);
+    await expect(taskItems.nth(3).locator(".meta-date")).toHaveText("31.12.2026");
+    await expect(page.locator(".task-gap-summary")).toContainText(
+      "3 из 4 задач без ответственного или срока",
+    );
   });
 
   test("если задач нет, прямо сообщает: «Поручений не зафиксировано.»", async ({ page }) => {
@@ -501,7 +562,8 @@ test.describe("Протокол — основной сценарий", () => {
     await expect(page.getByText("Протокол скопирован.")).toBeVisible();
     const clipboard = await page.evaluate(() => navigator.clipboard.readText());
     expect(clipboard).toContain("Резюме встречи");
-    expect(clipboard).toContain("1. Подготовить макет — Аня");
+    expect(clipboard).toContain("1. Подготовить макет — Аня (срок не указан)");
+    expect(clipboard).toContain("2. Проверить форму — Борис (срок не указан)");
     expect(clipboard).not.toContain("**");
 
     const downloadPromise = page.waitForEvent("download");
@@ -512,7 +574,7 @@ test.describe("Протокол — основной сценарий", () => {
     let markdown = "";
     for await (const chunk of stream) markdown += chunk.toString();
     expect(markdown).toContain("# Протокол встречи");
-    expect(markdown).toContain("1. **Подготовить макет** — Аня");
+    expect(markdown).toContain("1. **Подготовить макет** — Аня (срок не указан)");
 
     await page.getByRole("button", { name: "Поделиться", exact: true }).click();
     await expect(
@@ -520,7 +582,7 @@ test.describe("Протокол — основной сценарий", () => {
     ).toBeVisible();
     const shared = await page.evaluate(() => navigator.clipboard.readText());
     expect(shared).toContain("Резюме встречи");
-    expect(shared).toContain("1. Подготовить макет — Аня");
+    expect(shared).toContain("1. Подготовить макет — Аня (срок не указан)");
     await expect(page.getByText("Протокол отправлен.")).toHaveCount(0);
     expect(mock.count).toBe(1);
   });
